@@ -484,7 +484,8 @@ function pintarEmpleados() {
       <td class="px-3 py-2">${esc(e.nombre)}</td>
       <td class="px-3 py-2 text-xs text-muted">${esc(e.puesto)}<br>${esc(e.departamento)}</td>
       <td class="px-3 py-2"><input type="checkbox" data-accion="campo" ${e.checa_campo ? "checked" : ""} class="w-4 h-4"></td>
-      <td class="px-3 py-2 text-xs">${dispositivos[e.id] ? `<span class="text-accent">Vinculado</span><br><span class="text-muted">${esc(dispositivos[e.id].plataforma || "")}</span> <button data-accion="liberar" class="ml-1 underline text-secondary">Liberar</button>` : `<span class="text-muted">Sin vincular</span>`}</td>
+      <td class="px-3 py-2 text-xs">${e.celular_compartido ? `<span class="text-secondary">Cualquier celular</span>` : dispositivos[e.id] ? `<span class="text-accent">Vinculado</span><br><span class="text-muted">${esc(dispositivos[e.id].plataforma || "")}</span> <button data-accion="liberar" class="ml-1 underline text-secondary">Liberar</button>` : `<span class="text-muted">Sin vincular</span>`}
+        <label class="flex items-center gap-1 mt-1 text-muted whitespace-nowrap" title="Para quien no tiene celular de la empresa: puede checar desde cualquier celular (se sigue validando su rostro)"><input type="checkbox" data-accion="compartido" ${e.celular_compartido ? "checked" : ""} class="w-3.5 h-3.5">Compartido</label></td>
       <td class="px-3 py-2 text-xs">${e.lat != null ? `${esc(e.ubicacion_nombre || "Sin nombre")}<br><span class="text-muted">radio ${e.radio_m} m</span>` : `<span class="text-muted">Libre</span>`}</td>
       <td class="px-3 py-2 text-xs">${e.foto_expediente ? `<span class="text-accent">Enrolado</span>` : `<span class="text-warning">Pendiente</span>`}</td>
       <td class="px-3 py-2"><input type="checkbox" data-accion="activo" ${e.activo ? "checked" : ""} class="w-4 h-4 accent-[rgb(var(--primary))]"></td>
@@ -503,6 +504,14 @@ $("#tbEmp").addEventListener("click", async e => {
     if (error) { el.checked = !el.checked; return toast(error.message, "error"); }
     emp[col] = el.checked;
     if (!el.checked) { delete dispositivos[emp.id]; toast(`${emp.nombre}: dado de baja y su celular quedó liberado`); }
+    pintarEmpleados();
+  }
+  if (el.dataset.accion === "compartido") {
+    const { error } = await sb.from("campo_empleados").update({ celular_compartido: el.checked }).eq("id", emp.id);
+    if (error) { el.checked = !el.checked; return toast(error.message, "error"); }
+    emp.celular_compartido = el.checked;
+    if (el.checked) delete dispositivos[emp.id];
+    toast(el.checked ? `${emp.nombre} puede checar desde cualquier celular` : `${emp.nombre} quedará vinculado al celular de su siguiente checada`);
     pintarEmpleados();
   }
   if (el.dataset.accion === "liberar") {
