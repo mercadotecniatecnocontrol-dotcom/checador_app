@@ -164,7 +164,7 @@ const DISPOSITIVO = (() => {
   } catch { return "sin-almacenamiento"; }
 })();
 
-let empleados = [], empleado = null, elegido = null, pos = null, gpsWatch = null, gpsInicio = 0, stream = null, enviando = false, modelosOK = false;
+let empleados = [], empleado = null, elegido = null, pos = null, gpsWatch = null, gpsInicio = 0, stream = null, enviando = false, modelosOK = false, compartido = false;
 
 lucide.createIcons();
 
@@ -232,6 +232,7 @@ async function revisarVigencia(emp) {
   let vinculadoAqui = null;
   try { vinculadoAqui = localStorage.getItem("campo_vinculado"); } catch {}
   if (estado === "baja") return olvidarEmpleado(`${emp.nombre} ya no está habilitado para checar en campo. Selecciona tu nombre.`), false;
+  compartido = estado === "compartido";
   if (estado === "otro") return olvidarEmpleado("Este celular está vinculado a otro técnico. Selecciona tu nombre."), false;
   if (estado === "libre" && vinculadoAqui === emp.id) return olvidarEmpleado("RH liberó este celular. Selecciona tu nombre para vincularlo."), false;
   $("#cVinculado").classList.toggle("hidden", estado !== "vinculado");
@@ -240,7 +241,7 @@ async function revisarVigencia(emp) {
 
 // ---------- Checar ----------
 function abrirChecar(emp) {
-  empleado = emp;
+  empleado = emp; compartido = false;
   $("#cNombre").textContent = emp.nombre;
   $("#cPuesto").textContent = `${emp.id} · ${emp.puesto ?? ""}`;
   $("#cIniciales").textContent = iniciales(emp.nombre);
@@ -415,7 +416,8 @@ async function enviar(lienzo, pruebaVida) {
       olvidarEmpleado(d.error || "Este técnico ya no está habilitado."); return;
     }
     if (!r.ok) throw new Error(d.error || `Error ${r.status}`);
-    try { localStorage.setItem("campo_vinculado", empleado.id); } catch {}
+    compartido = d.compartido === true;
+    if (!compartido) try { localStorage.setItem("campo_vinculado", empleado.id); } catch {}
     detener(); mostrarResultado(d, foto);
   } catch (e) {
     toast(e.message === "Failed to fetch" ? "Sin conexión. Intenta de nuevo." : e.message);
@@ -435,7 +437,8 @@ function mostrarResultado(d, foto) {
   $("#rFoto").src = foto;
   lucide.createIcons(); vista("vResultado");
 }
-$("#btnListo").addEventListener("click", () => abrirChecar(empleado));
+// En celular compartido, al terminar se regresa a la lista para que cheque el siguiente.
+$("#btnListo").addEventListener("click", () => compartido ? olvidarEmpleado() : abrirChecar(empleado));
 
 // ---------- Arranque ----------
 document.addEventListener("visibilitychange", () => {
